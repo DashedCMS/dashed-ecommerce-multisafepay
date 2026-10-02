@@ -17,6 +17,7 @@ use Dashed\DashedEcommerceMultiSafePay\Classes\MultiSafePay;
 
 class MultiSafePaySettingsPage extends Page
 {
+    use \Dashed\DashedCore\Filament\Concerns\TranslatesPageLabels;
     use HasSettingsPermission;
 
     protected static bool $shouldRegisterNavigation = false;
