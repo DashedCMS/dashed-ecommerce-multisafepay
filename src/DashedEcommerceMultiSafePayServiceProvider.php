@@ -89,6 +89,7 @@ MARKDOWN,
 
         $package
             ->name('dashed-ecommerce-multisafepay')
+            ->hasTranslations()
             ->hasCommands([
                 SyncMultiSafePayPaymentMethodsCommand::class,
             ]);
