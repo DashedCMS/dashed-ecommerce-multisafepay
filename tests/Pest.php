@@ -1,5 +1,5 @@
 <?php
 
-use Dashed\DashedEcommercePaynl\Tests\TestCase;
+use Dashed\DashedEcommerceMultiSafePay\Tests\TestCase;
 
 uses(TestCase::class)->in(__DIR__);
