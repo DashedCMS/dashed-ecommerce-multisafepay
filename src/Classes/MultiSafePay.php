@@ -111,7 +111,12 @@ class MultiSafePay
         $payload = [
             'type' => 'redirect',
             'gateway' => $orderPayment->paymentMethod->psp_id,
-            'order_id' => $orderPayment->order->hash,
+            // Per betaalpoging uniek. Met de orderhash kregen alle pogingen
+            // van een bestelling hetzelfde psp_id, en vond de exchange
+            // (psp_id of hash) bij de webhook van een tweede poging de eerste
+            // betaling. Oude betalingen met de orderhash als psp_id blijven
+            // via psp_id vindbaar.
+            'order_id' => $orderPayment->hash,
             'currency' => 'EUR',
             // MultiSafePay wil een geheel aantal centen. 19.99 * 100 is in
             // PHP 1998.9999999999998, en dat ging zo als float de deur uit.
