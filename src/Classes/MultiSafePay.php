@@ -113,7 +113,9 @@ class MultiSafePay
             'gateway' => $orderPayment->paymentMethod->psp_id,
             'order_id' => $orderPayment->order->hash,
             'currency' => 'EUR',
-            'amount' => $orderPayment->amount * 100,
+            // MultiSafePay wil een geheel aantal centen. 19.99 * 100 is in
+            // PHP 1998.9999999999998, en dat ging zo als float de deur uit.
+            'amount' => (int) round(((float) $orderPayment->amount) * 100),
             'description' => Translation::get('order-by-store', 'orders', 'Order by :storeName:', 'text', [
                 'storeName' => Customsetting::get('site_name'),
             ]),
