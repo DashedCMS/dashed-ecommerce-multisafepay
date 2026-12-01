@@ -175,21 +175,28 @@ class MultiSafePay
 
     public static function getOrderStatus(OrderPayment $orderPayment)
     {
-        $payment = Http::get('https://api.multisafepay.com/v1/json/orders/' . $orderPayment->psp_id, [
+        $response = Http::get('https://api.multisafepay.com/v1/json/orders/' . $orderPayment->psp_id, [
             'api_key' => Customsetting::get('multisafepay_api_key', $orderPayment->order->site_id),
-        ])
-            ->json();
+        ]);
 
-        $paymentStatus = $payment['data']['status'] ?? 'pending';
+        $paymentStatus = $response->json('data.status');
 
-        if ($paymentStatus == 'completed') {
-            return 'paid';
-        } elseif ($paymentStatus == 'refunded') {
-            return 'refunded';
-        } elseif ($paymentStatus == 'cancelled') {
-            return 'cancelled';
-        } else {
-            return 'pending';
+        // Geen status is geen "pending": OrderPayment::changeStatus() zet
+        // elke status door, dus een mislukte aanvraag (verkeerde sleutel,
+        // storing) draaide een betaalde betaling terug naar pending. Net als
+        // de Mollie-client gooien we hier; de exchange geeft dan een fout en
+        // MultiSafePay probeert de melding opnieuw.
+        if (! $response->successful() || ! is_string($paymentStatus) || $paymentStatus === '') {
+            throw new \RuntimeException('MultiSafePay: status van ' . $orderPayment->psp_id . ' niet op te halen: ' . ($response->json('error_info') ?? 'HTTP ' . $response->status()));
         }
+
+        return match ($paymentStatus) {
+            // shipped: achteraf betalen, betaald en daarna als verzonden gemeld.
+            'completed', 'shipped' => 'paid',
+            // Een deelterugbetaling laat de betaling staan, zoals een volledige.
+            'refunded', 'partial_refunded' => 'refunded',
+            'cancelled', 'void', 'expired', 'declined' => 'cancelled',
+            default => 'pending',
+        };
     }
 }
